@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repaso · Materias</title>
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* Dashboard ancho: solo el panel, las clases siguen estrechas */
+  .container { max-width: 1280px; }
+
+  .grid-materias {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 1.3rem;
+    margin: 1.5rem 0;
+  }
+  @media (max-width: 560px) {
+    .grid-materias { grid-template-columns: 1fr; }
+  }
+
+  .stats-hero {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin: 0 0 1.4rem;
+  }
+  .stat-box {
+    flex: 1;
+    min-width: 150px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.1rem 1.3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-box::before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    background: linear-gradient(180deg, var(--accent), #ff79c6);
+  }
+  .stat-box .num { font-size: 2.1rem; font-weight: 800; color: var(--accent); line-height: 1; }
+  .stat-box .lbl { color: var(--text-soft); font-size: 0.76rem; margin-top: 0.35rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .materia {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.2rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .materia:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .materia .badge {
+    position: absolute; top: 1rem; right: 1.1rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .badge.listo { background: rgba(74,222,128,0.18); color: var(--good); }
+  .badge.curso { background: rgba(56,189,248,0.18); color: var(--accent); }
+  .badge.duda { background: rgba(250,204,21,0.18); color: var(--warn); }
+  .badge.pend { background: rgba(148,163,184,0.18); color: var(--text-soft); }
+
+  .materia h2 {
+    margin: 0 0 0.3rem;
+    border: none;
+    padding: 0;
+    font-size: 1.15rem;
+  }
+  .materia .desc {
+    color: var(--text-soft);
+    font-size: 0.85rem;
+    margin: 0 0 0.7rem;
+    line-height: 1.4;
+  }
+  .materia .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 0.5rem;
+    margin: 0.5rem 0 0.8rem;
+  }
+  .materia .stat-cell {
+    background: var(--bg-soft);
+    border-radius: 6px;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  .materia .stat-cell .val {
+    display: block;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .materia .stat-cell.empty .val { color: var(--text-soft); font-weight: 500; }
+  .materia .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: auto;
+  }
+  .materia .actions a, .materia .actions button {
+    font-size: 0.78rem;
+    padding: 0.3rem 0.65rem;
+  }
+  .materia.disabled { opacity: 0.55; }
+  .materia.disabled .actions a, .materia.disabled .actions button { pointer-events: none; }
+
+  .header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin: 0.5rem 0 1rem;
+  }
+  .global-pill {
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background: var(--bg-soft);
+    font-size: 0.85rem;
+    color: var(--text-soft);
+  }
+  .global-pill strong { color: var(--text); }
+
+  .modcode {
+    display: inline-block;
+    align-self: flex-start;
+    background: rgba(99,102,241,0.18);
+    color: #a5b4fc;
+    border: 1px solid rgba(99,102,241,0.4);
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.5rem;
+  }
+
+  .year-divider {
+    grid-column: 1 / -1;
+    margin: 1.2rem 0 0.2rem;
+    padding: 0.9rem 1.2rem;
+    background: linear-gradient(135deg, rgba(99,102,241,0.18), rgba(56,189,248,0.10));
+    border: 1px solid rgba(99,102,241,0.35);
+    border-left: 4px solid #6366f1;
+    border-radius: var(--radius);
+  }
+  .year-divider h2 {
+    margin: 0;
+    border: none;
+    padding: 0;
+    font-size: 1.25rem;
+    color: #a5b4fc;
+  }
+  .year-divider p {
+    margin: 0.3rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-soft);
+  }
+
+  #hoy-banner {
+    text-decoration: none;
+    color: var(--text);
+    background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(99,102,241,0.14));
+    border: 1px solid rgba(56,189,248,0.35);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 0.8rem 1.1rem;
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+  }
+  #hoy-banner strong { color: var(--accent); }
+  #hoy-banner .sub { color: var(--text-soft); font-size: 0.85rem; margin-top: 0.25rem; }
+</style>
+</head>
+<body>
+<script>
+// Si abriste el panel directamente con file://, mostrar warning y bloquear interacción
+if (location.protocol === "file:") {
+  document.documentElement.innerHTML =
+    '<head><meta charset="UTF-8"><title>Usá iniciar.bat</title>' +
+    '<style>' +
+    'body{font-family:system-ui;background:#0f172a;color:#e2e8f0;margin:0;padding:2rem;line-height:1.6}' +
+    '.box{max-width:560px;margin:3rem auto;background:#1e293b;border-left:4px solid #f87171;border-radius:8px;padding:1.5rem 2rem}' +
+    'h1{color:#f87171;margin-top:0}' +
+    'code{background:#0b1220;padding:0.15rem 0.4rem;border-radius:3px;font-family:Consolas,monospace}' +
+    'a{color:#38bdf8}' +
+    'kbd{background:#334155;border-radius:3px;padding:0.1rem 0.5rem;font-family:Consolas,monospace}' +
+    '</style></head>' +
+    '<body><div class="box">' +
+    '<h1>⚠ Abriste el panel desde el explorador</h1>' +
+    '<p>Estás viendo este archivo con <code>file://</code>. Eso hace que <strong>tu progreso no se guarde correctamente</strong> entre páginas en Chrome o Edge.</p>' +
+    '<p><strong>Solución:</strong></p>' +
+    '<ol>' +
+    '<li>Cerrá esta pestaña.</li>' +
+    '<li>Volvé a la carpeta del repaso.</li>' +
+    '<li>Doble click en <code>iniciar.bat</code>.</li>' +
+    '<li>Se abre la pestaña correcta en <code>http://localhost:8765</code>.</li>' +
+    '</ol>' +
+    '<p>Si ya tenés <code>iniciar.bat</code> abierto, andá directamente a <a href="http://localhost:8765">http://localhost:8765</a>.</p>' +
+    '<p style="color:#94a3b8;font-size:0.9rem">Y para forzar el refresh por si hay cache: <kbd>Ctrl</kbd> + <kbd>F5</kbd>.</p>' +
+    '</div></body>';
+  throw new Error("Abierto con file://; redirigir al usuario a http://localhost:8765");
+}
+</script>
+<header class="hero">
+  <div class="container">
+    <h1>Repaso · panel de materias</h1>
+    <p>Cada materia tiene su propio mock exam, repasos y herramientas. El examen real es la semana del 8 de junio.</p>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="stats-hero" id="stats-hero"></div>
+
+  <div class="header-bar">
+    <span class="global-pill" id="global-summary">Cargando estado…</span>
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+      <a class="btn" href="planificador.html" style="font-size:0.82rem;padding:0.35rem 0.8rem">📅 Planificador</a>
+      <button class="btn secondary" id="btn-export" style="font-size:0.82rem;padding:0.35rem 0.8rem">Exportar todo</button>
+      <label class="btn secondary" for="file-import" style="font-size:0.82rem;padding:0.35rem 0.8rem;cursor:pointer">Importar</label>
+      <input type="file" id="file-import" accept=".json" style="display:none">
+      <button class="btn secondary" id="btn-reset" style="font-size:0.82rem;padding:0.35rem 0.8rem">Reset</button>
+    </div>
+  </div>
+
+  <a id="hoy-banner" href="planificador.html" style="display:none"></a>
+
+  <div class="grid-materias" id="materias"></div>
+
+  <footer>Repaso autocontenido · Servido en localhost:8765</footer>
+</main>
+
+<script src="assets/progress.js"></script>
+<script>
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c]);
+}
+
+// =============================================================================
+// MATERIAS — todas con el mismo peso
+// =============================================================================
+const MATERIAS = [
+  {
+    id: "so",
+    titulo: "Sistemas Operativos",
+    desc: "Implantación de SO en Red. Ya repasado y cerrado.",
+    keys: { so: "so" },
+    estadoFijo: "listo",
+    estadoLabel: "Repasado",
+    stats: () => {
+      return [
+        { label: "Estado", val: "✓ Listo" },
+        { label: "Repaso", val: "Completo" }
+      ];
+    },
+    actions: [
+      { txt: "Corrección", href: "correccion-mock-exam-so.html", primary: false },
+      { txt: "Mini-quiz",  href: "mini-quiz-so.html", primary: false }
+    ]
+  },
+  {
+    id: "lm",
+    titulo: "Lenguaje de Marcas",
+    desc: "HTML, CSS y XML. Ya repasado y cerrado.",
+    keys: { lm1: "lm1", lm2: "lm2", lm3: "lm3" },
+    estadoFijo: "listo",
+    estadoLabel: "Repasado",
+    stats: () => {
+      return [
+        { label: "Estado", val: "✓ Listo" },
+        { label: "Bloques", val: "I · II · III" }
+      ];
+    },
+    actions: [
+      { txt: "Bloque I", href: "lm-bloque-i.html", primary: true },
+      { txt: "Bloque II", href: "lm-bloque-ii.html", primary: true },
+      { txt: "📖 B-III Clase", href: "lm-bloque-iii.html", primary: true },
+      { txt: "B-III Simulacro", href: "lm-bloque-iii-simulacro.html", primary: false },
+      { txt: "🧪 Playground", href: "playground-lm.html", primary: false },
+      { txt: "📚 Galería", href: "galeria-lm.html", primary: false },
+      { txt: "Mini-quiz", href: "mini-quiz-lm.html", primary: false }
+    ]
+  },
+  {
+    id: "iaw",
+    titulo: "Implantación de Aplicaciones Web",
+    desc: "Ofimática online, nube, Microsoft 365, CMS, WordPress, XAMPP.",
+    keys: { iaw1: "iaw1", iaw2: "iaw2" },
+    estadoLabel: null,
+    stats: (p) => {
+      const b1 = p["iaw1"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      const b2 = p["iaw2"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Bloque I (Nube)", val: b1.intentos_simulacro > 0 ? b1.mejor_puntaje_simulacro + "%" : "—", empty: b1.intentos_simulacro === 0 },
+        { label: "Bloque II (CMS)", val: b2.intentos_simulacro > 0 ? b2.mejor_puntaje_simulacro + "%" : "—", empty: b2.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 B-I Clase", href: "iaw-bloque-i-clase.html", primary: true },
+      { txt: "B-I Diagnóstico", href: "iaw-bloque-i-diagnostico.html", primary: false },
+      { txt: "B-I Simulacro", href: "iaw-bloque-i-simulacro.html", primary: false },
+      { txt: "B-I Chuleta", href: "iaw-bloque-i-infografia.html", primary: false },
+      { txt: "B-I Flashcards", href: "iaw-bloque-i-flashcards.html", primary: false },
+      { txt: "📖 B-II Clase", href: "iaw-bloque-ii-clase.html", primary: true },
+      { txt: "B-II Diagnóstico", href: "iaw-bloque-ii-diagnostico.html", primary: false },
+      { txt: "B-II Simulacro", href: "iaw-bloque-ii-simulacro.html", primary: false },
+      { txt: "B-II Chuleta", href: "iaw-bloque-ii-infografia.html", primary: false },
+      { txt: "B-II Flashcards", href: "iaw-bloque-ii-flashcards.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const b1 = p["iaw1"] || { mejor_puntaje_simulacro: 0 };
+      const b2 = p["iaw2"] || { mejor_puntaje_simulacro: 0 };
+      const min = Math.min(b1.mejor_puntaje_simulacro, b2.mejor_puntaje_simulacro);
+      const max = Math.max(b1.mejor_puntaje_simulacro, b2.mejor_puntaje_simulacro);
+      if (max === 0) return "no_iniciado";
+      if (min >= 85) return "listo";
+      if (min >= 60) return "en_duda";
+      return "en_curso";
+    }
+  },
+  {
+    id: "hw",
+    titulo: "Hardware",
+    desc: "Fundamentos: Von Neumann, CPU, memoria, buses, componentes, BIOS/UEFI, POST, redes.",
+    keys: { hw: "hw" },
+    estadoLabel: null,
+    stats: (p) => {
+      const hw = p["hw"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Quiz", val: hw.intentos_simulacro > 0 ? hw.mejor_puntaje_simulacro + "%" : "—", empty: hw.intentos_simulacro === 0 },
+        { label: "Intentos", val: hw.intentos_simulacro > 0 ? hw.intentos_simulacro : "—", empty: hw.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 Clase", href: "hardware-clase.html", primary: true },
+      { txt: "Chuleta", href: "hardware-infografia.html", primary: false },
+      { txt: "Diagnóstico", href: "hardware-diagnostico.html", primary: false },
+      { txt: "Simulacro", href: "hardware-simulacro.html", primary: false },
+      { txt: "Flashcards", href: "hardware-flashcards.html", primary: false },
+      { txt: "Quiz", href: "hardware-quiz.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const hw = p["hw"] || { mejor_puntaje_simulacro: 0 };
+      if (hw.mejor_puntaje_simulacro >= 85) return "listo";
+      if (hw.mejor_puntaje_simulacro >= 60) return "en_duda";
+      if (hw.mejor_puntaje_simulacro > 0) return "en_curso";
+      return "no_iniciado";
+    }
+  },
+  {
+    id: "py",
+    titulo: "Python",
+    desc: "IAW Bloque III: fundamentos de programación. Sintaxis, tipos, operadores, condicionales, bucles, strings y listas/diccionarios.",
+    keys: { py: "py" },
+    estadoLabel: null,
+    stats: (p) => {
+      const py = p["py"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Simulacro", val: py.intentos_simulacro > 0 ? py.mejor_puntaje_simulacro + "%" : "—", empty: py.intentos_simulacro === 0 },
+        { label: "Intentos", val: py.intentos_simulacro > 0 ? py.intentos_simulacro : "—", empty: py.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 Clase", href: "python-clase.html", primary: true },
+      { txt: "Chuleta", href: "python-infografia.html", primary: false },
+      { txt: "Diagnóstico", href: "python-diagnostico.html", primary: false },
+      { txt: "Simulacro", href: "python-simulacro.html", primary: false },
+      { txt: "Flashcards", href: "python-flashcards.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const py = p["py"] || { mejor_puntaje_simulacro: 0 };
+      if (py.mejor_puntaje_simulacro >= 85) return "listo";
+      if (py.mejor_puntaje_simulacro >= 60) return "en_duda";
+      if (py.mejor_puntaje_simulacro > 0) return "en_curso";
+      return "no_iniciado";
+    }
+  },
+  {
+    id: "sost",
+    titulo: "Sostenibilidad",
+    desc: "Sostenibilidad aplicada al sistema productivo: desarrollo sostenible, Agenda 2030 y ODS, economía circular (9R) y criterios ASG.",
+    keys: { sost: "sost" },
+    estadoLabel: null,
+    stats: (p) => {
+      const s = p["sost"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Simulacro", val: s.intentos_simulacro > 0 ? s.mejor_puntaje_simulacro + "%" : "—", empty: s.intentos_simulacro === 0 },
+        { label: "Intentos", val: s.intentos_simulacro > 0 ? s.intentos_simulacro : "—", empty: s.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 Clase", href: "sostenibilidad-clase.html", primary: true },
+      { txt: "Chuleta", href: "sostenibilidad-infografia.html", primary: false },
+      { txt: "Diagnóstico", href: "sostenibilidad-diagnostico.html", primary: false },
+      { txt: "Simulacro", href: "sostenibilidad-simulacro.html", primary: false },
+      { txt: "Flashcards", href: "sostenibilidad-flashcards.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const s = p["sost"] || { mejor_puntaje_simulacro: 0 };
+      if (s.mejor_puntaje_simulacro >= 85) return "listo";
+      if (s.mejor_puntaje_simulacro >= 60) return "en_duda";
+      if (s.mejor_puntaje_simulacro > 0) return "en_curso";
+      return "no_iniciado";
+    }
+  },
+  {
+    id: "bd",
+    titulo: "Bases de Datos",
+    desc: "11 temas: del almacenamiento y el modelo relacional al SQL avanzado, scripts, optimización, seguridad y distribuidas. + Playground SQL.",
+    keys: { tema1: 1, tema2: 2, tema3: 3, tema4: 4, tema5: 5, tema6: 6, tema7: 7, tema8: 8, tema9: 9, tema10: 10, tema11: 11 },
+    stats: (p) => {
+      const get = (n) => p[n] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      const nums = [1,2,3,4,5,6,7,8,9,10,11];
+      const hechos = nums.filter(n => get(n).intentos_simulacro > 0);
+      const prom = hechos.length ? Math.round(hechos.reduce((a,n)=>a+get(n).mejor_puntaje_simulacro,0)/hechos.length) : 0;
+      return [
+        { label: "Temas", val: "11", empty: false },
+        { label: "Practicados", val: hechos.length + "/11", empty: hechos.length === 0 },
+        { label: "Media", val: hechos.length ? prom + "%" : "—", empty: hechos.length === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📚 Todos los temas (buscador)", href: "bases-datos.html", primary: true },
+      { txt: "✍️ Ejercicios SQL", href: "ejercicios-sql.html", primary: true },
+      { txt: "🧭 ¿Cuándo uso qué?", href: "sql-decision.html", primary: false },
+      { txt: "🧪 Playground SQL", href: "playground-bd.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const temas = [1,2,3,4,5,6,7,8,9,10,11].map(n => (p[n] || { mejor_puntaje_simulacro: 0 }).mejor_puntaje_simulacro);
+      const min = Math.min(...temas);
+      const max = Math.max(...temas);
+      if (max === 0) return "no_iniciado";
+      if (min >= 85) return "listo";
+      if (min >= 60) return "en_duda";
+      return "en_curso";
+    }
+  },
+
+  // ===========================================================================
+  // 2º CURSO ASIR
+  // ===========================================================================
+  {
+    id: "par",
+    anio: 2,
+    codigo: "0370",
+    horas: "185 h",
+    titulo: "Planificación y Administración de Redes",
+    desc: "Modelo OSI y TCP/IP, direccionamiento IPv4/IPv6 y subredes, cableado estructurado, switches y VLAN, routing estático y dinámico (RIP/OSPF), WAN y NAT.",
+    keys: { par: "par" },
+    estadoLabel: null,
+    stats: (p) => {
+      const s = p["par"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Simulacro", val: s.intentos_simulacro > 0 ? s.mejor_puntaje_simulacro + "%" : "—", empty: s.intentos_simulacro === 0 },
+        { label: "Intentos", val: s.intentos_simulacro > 0 ? s.intentos_simulacro : "—", empty: s.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 Clase", href: "redes-clase.html", primary: true },
+      { txt: "Chuleta", href: "redes-infografia.html", primary: false },
+      { txt: "Diagnóstico", href: "redes-diagnostico.html", primary: false },
+      { txt: "Simulacro", href: "redes-simulacro.html", primary: false },
+      { txt: "Flashcards", href: "redes-flashcards.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const s = p["par"] || { mejor_puntaje_simulacro: 0 };
+      if (s.mejor_puntaje_simulacro >= 85) return "listo";
+      if (s.mejor_puntaje_simulacro >= 60) return "en_duda";
+      if (s.mejor_puntaje_simulacro > 0) return "en_curso";
+      return "no_iniciado";
+    }
+  },
+  {
+    id: "aso",
+    anio: 2,
+    codigo: "0374",
+    horas: "198 h",
+    titulo: "Administración de Sistemas Operativos",
+    desc: "Servicios de directorio (LDAP/Active Directory) y dominios, usuarios y grupos, permisos y recursos compartidos, automatización con scripts, software base y monitorización.",
+    keys: { aso: "aso" },
+    estadoLabel: null,
+    stats: (p) => {
+      const s = p["aso"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Simulacro", val: s.intentos_simulacro > 0 ? s.mejor_puntaje_simulacro + "%" : "—", empty: s.intentos_simulacro === 0 },
+        { label: "Intentos", val: s.intentos_simulacro > 0 ? s.intentos_simulacro : "—", empty: s.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 Clase", href: "aso-clase.html", primary: true },
+      { txt: "Chuleta", href: "aso-infografia.html", primary: false },
+      { txt: "Diagnóstico", href: "aso-diagnostico.html", primary: false },
+      { txt: "Simulacro", href: "aso-simulacro.html", primary: false },
+      { txt: "Flashcards", href: "aso-flashcards.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const s = p["aso"] || { mejor_puntaje_simulacro: 0 };
+      if (s.mejor_puntaje_simulacro >= 85) return "listo";
+      if (s.mejor_puntaje_simulacro >= 60) return "en_duda";
+      if (s.mejor_puntaje_simulacro > 0) return "en_curso";
+      return "no_iniciado";
+    }
+  },
+  {
+    id: "sri",
+    anio: 2,
+    codigo: "0375",
+    horas: "132 h",
+    titulo: "Servicios de Red e Internet",
+    desc: "Implantación de servicios: DHCP, DNS, servidor web (HTTP/HTTPS), transferencia de ficheros (FTP), correo (SMTP/POP3/IMAP), acceso remoto y proxy.",
+    keys: { sri: "sri" },
+    estadoLabel: null,
+    stats: (p) => {
+      const s = p["sri"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Simulacro", val: s.intentos_simulacro > 0 ? s.mejor_puntaje_simulacro + "%" : "—", empty: s.intentos_simulacro === 0 },
+        { label: "Intentos", val: s.intentos_simulacro > 0 ? s.intentos_simulacro : "—", empty: s.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 Clase", href: "sri-clase.html", primary: true },
+      { txt: "Chuleta", href: "sri-infografia.html", primary: false },
+      { txt: "Diagnóstico", href: "sri-diagnostico.html", primary: false },
+      { txt: "Simulacro", href: "sri-simulacro.html", primary: false },
+      { txt: "Flashcards", href: "sri-flashcards.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const s = p["sri"] || { mejor_puntaje_simulacro: 0 };
+      if (s.mejor_puntaje_simulacro >= 85) return "listo";
+      if (s.mejor_puntaje_simulacro >= 60) return "en_duda";
+      if (s.mejor_puntaje_simulacro > 0) return "en_curso";
+      return "no_iniciado";
+    }
+  },
+  {
+    id: "sad",
+    anio: 2,
+    codigo: "0378",
+    horas: "165 h",
+    titulo: "Seguridad y Alta Disponibilidad",
+    desc: "Seguridad física y lógica, criptografía y PKI, seguridad perimetral (firewall, proxy, DMZ), VPN, alta disponibilidad (RAID, clúster, balanceo) y normativa (RGPD).",
+    keys: { sad: "sad" },
+    estadoLabel: null,
+    stats: (p) => {
+      const s = p["sad"] || { mejor_puntaje_simulacro: 0, intentos_simulacro: 0 };
+      return [
+        { label: "Simulacro", val: s.intentos_simulacro > 0 ? s.mejor_puntaje_simulacro + "%" : "—", empty: s.intentos_simulacro === 0 },
+        { label: "Intentos", val: s.intentos_simulacro > 0 ? s.intentos_simulacro : "—", empty: s.intentos_simulacro === 0 }
+      ];
+    },
+    actions: [
+      { txt: "📖 Clase", href: "sad-clase.html", primary: true },
+      { txt: "Chuleta", href: "sad-infografia.html", primary: false },
+      { txt: "Diagnóstico", href: "sad-diagnostico.html", primary: false },
+      { txt: "Simulacro", href: "sad-simulacro.html", primary: false },
+      { txt: "Flashcards", href: "sad-flashcards.html", primary: false }
+    ],
+    estadoCalculo: (p) => {
+      const s = p["sad"] || { mejor_puntaje_simulacro: 0 };
+      if (s.mejor_puntaje_simulacro >= 85) return "listo";
+      if (s.mejor_puntaje_simulacro >= 60) return "en_duda";
+      if (s.mejor_puntaje_simulacro > 0) return "en_curso";
+      return "no_iniciado";
+    }
+  }
+];
+
+const ESTADO_LABELS = {
+  listo: "Listo",
+  en_duda: "En duda",
+  en_curso: "En curso",
+  no_iniciado: "Pendiente"
+};
+const ESTADO_BADGES = {
+  listo: "listo",
+  en_duda: "duda",
+  en_curso: "curso",
+  no_iniciado: "pend"
+};
+
+function buildCard(m, progreso) {
+  const estado = m.estadoFijo || (m.estadoCalculo ? m.estadoCalculo(progreso) : "no_iniciado");
+
+  const card = document.createElement("div");
+  card.className = "materia" + (m.disabled ? " disabled" : "");
+
+  const stats = m.stats(progreso);
+
+  const badgeClass = ESTADO_BADGES[estado] || "pend";
+  const badgeLabel = m.estadoLabel || ESTADO_LABELS[estado];
+
+  const modcode = m.codigo
+    ? "<span class='modcode'>" + escapeHtml(m.codigo) + (m.horas ? " · " + escapeHtml(m.horas) : "") + "</span>"
+    : "";
+
+  card.innerHTML =
+    "<span class='badge " + badgeClass + "'>" + escapeHtml(badgeLabel) + "</span>" +
+    modcode +
+    "<h2>" + escapeHtml(m.titulo) + "</h2>" +
+    "<p class='desc'>" + escapeHtml(m.desc) + "</p>" +
+    "<div class='stats'>" +
+      stats.map(s =>
+        "<div class='stat-cell" + (s.empty ? " empty" : "") + "'>" +
+          "<span style='color:var(--text-soft);font-size:0.72rem'>" + escapeHtml(s.label) + "</span>" +
+          "<span class='val'>" + escapeHtml(s.val) + "</span>" +
+        "</div>"
+      ).join("") +
+    "</div>" +
+    "<div class='actions'>" +
+      (m.actions.length === 0
+        ? "<span style='color:var(--text-soft);font-size:0.78rem;font-style:italic'>Sin acciones todavía</span>"
+        : m.actions.map(a =>
+            "<a class='btn " + (a.primary ? "" : "secondary") + "' href='" + escapeHtml(a.href) + "'>" + escapeHtml(a.txt) + "</a>"
+          ).join("")) +
+    "</div>";
+
+  return { card, estado };
+}
+
+function render() {
+  const progreso = Progreso.load();
+  const cont = document.getElementById("materias");
+  cont.innerHTML = "";
+
+  let listas = 0, total = 0;
+
+  function renderGrupo(materias) {
+    materias.forEach(m => {
+      if (!m.disabled) total += 1;
+      const { card, estado } = buildCard(m, progreso);
+      if (estado === "listo") listas += 1;
+      cont.appendChild(card);
+    });
+  }
+
+  const anio1 = MATERIAS.filter(m => (m.anio || 1) === 1);
+  const anio2 = MATERIAS.filter(m => (m.anio || 1) === 2);
+
+  renderGrupo(anio1);
+
+  if (anio2.length) {
+    const divider = document.createElement("div");
+    divider.className = "year-divider";
+    divider.innerHTML =
+      "<h2>2º curso · ASIR</h2>" +
+      "<p>Módulos de segundo año. Temario <strong>oficial del título</strong> (RD 1629/2009); se completará con tus apuntes de clase.</p>";
+    cont.appendChild(divider);
+    renderGrupo(anio2);
+  }
+
+  // Resumen global
+  const summary = document.getElementById("global-summary");
+  summary.innerHTML = "<strong>" + listas + "</strong> de <strong>" + total + "</strong> materias listas para rendir";
+
+  // Fila de estadísticas (estilo dashboard)
+  const anio2Ready = anio2.filter(m => {
+    const e = m.estadoFijo || (m.estadoCalculo ? m.estadoCalculo(progreso) : "no_iniciado");
+    return e === "listo";
+  }).length;
+  const box = (num, lbl) => "<div class='stat-box'><div class='num'>" + num + "</div><div class='lbl'>" + lbl + "</div></div>";
+  const hero = document.getElementById("stats-hero");
+  if (hero) hero.innerHTML =
+    box(listas, "Materias listas") +
+    box(total, "Materias totales") +
+    box(anio2Ready + "/" + anio2.length, "2º curso listo");
+}
+
+// Acciones
+document.getElementById("btn-export").addEventListener("click", () => {
+  const bundle = {
+    exportado: new Date().toISOString(),
+    progreso: Progreso.load(),
+    bloques: {}
+  };
+  ["lm-bloque-i", "lm-bloque-ii", "lm-bloque-iii"].forEach(b => {
+    try {
+      const k = "clases-html-bd-repaso/detalle-respuestas/" + b + "/v1";
+      const raw = localStorage.getItem(k);
+      bundle.bloques[b] = raw ? JSON.parse(raw) : [];
+    } catch(e) { bundle.bloques[b] = []; }
+  });
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "repaso-progreso-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById("file-import").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const obj = JSON.parse(r.result);
+      if (obj.progreso) {
+        Progreso.save(obj.progreso);
+        alert("Progreso importado.");
+        render();
+      } else {
+        alert("El archivo no tiene la estructura esperada.");
+      }
+    } catch (err) { alert("No se pudo leer el archivo: " + err); }
+  };
+  r.readAsText(f);
+});
+
+document.getElementById("btn-reset").addEventListener("click", () => {
+  if (confirm("¿Seguro? Se borrará TODO el progreso guardado en este navegador (notas, intentos y temas vistos).")) {
+    try {
+      // Borrar todas las claves de este proyecto en localStorage
+      const aBorrar = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf("clases-html-bd-repaso/") === 0) aBorrar.push(k);
+      }
+      aBorrar.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+    // Dejar el progreso en su estado por defecto
+    Progreso.save(Progreso.defaultProgreso());
+    render();
+    alert("Progreso reiniciado. Estás empezando de cero.");
+  }
+});
+
+render();
+
+// Banner "hoy/mañana toca" desde el planificador (planificador.html)
+(function renderHoyBanner() {
+  try {
+    const raw = localStorage.getItem("clases-html-bd-repaso/horario/v1");
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (!o || !o.dias) return;
+    const DIAS = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+    const g = new Date().getDay(), hoy = g === 0 ? 7 : g, man = hoy === 7 ? 1 : hoy + 1;
+    const lista = d => { const a = o.dias[String(d)] || []; return a.length ? a.join(" · ") : null; };
+    const h = lista(hoy), m = lista(man);
+    if (!h && !m && !o.examen) return;
+    let html = "📅 <strong>Hoy (" + DIAS[hoy-1] + "):</strong> " + escapeHtml(h || "día libre") +
+               " &nbsp;·&nbsp; <strong>Mañana (" + DIAS[man-1] + "):</strong> " + escapeHtml(m || "día libre");
+    if (o.examen) {
+      const dias = Math.ceil((new Date(o.examen) - new Date().setHours(0,0,0,0)) / 86400000);
+      if (dias >= 0) html += "<div class='sub'>⏳ Faltan " + dias + " días para el examen</div>";
+    }
+    const el = document.getElementById("hoy-banner");
+    el.innerHTML = html;
+    el.style.display = "block";
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
